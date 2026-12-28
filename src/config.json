@@ -1,6 +1,6 @@
 {
- "siteUrl": "https://benhaimnisim-dot.github.io/pilaco-site",
- "base": "/pilaco-site/",
+ "siteUrl": "https://pilaco.co.il",
+ "base": "/",
  "shop": false,
  "supabaseUrl": "https://vbefekfplkaeqbiftgbr.supabase.co",
  "supabaseKey": "sb_publishable_tbc5trOjt-XCDPsTglNBFA_aPTkqvO5",
