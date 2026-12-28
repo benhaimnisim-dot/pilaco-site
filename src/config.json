@@ -1,0 +1,18 @@
+{
+ "siteUrl": "https://benhaimnisim-dot.github.io/pilaco-site",
+ "base": "/pilaco-site/",
+ "shop": false,
+ "supabaseUrl": "https://vbefekfplkaeqbiftgbr.supabase.co",
+ "supabaseKey": "sb_publishable_tbc5trOjt-XCDPsTglNBFA_aPTkqvO5",
+ "links": {
+  "maps": "https://maps.app.goo.gl/QmDU4maFFMWa3Ky16",
+  "nav": "https://www.google.com/maps/dir/?api=1&destination=32.6555654,35.1042615",
+  "book": "https://81dc10ba87.web.arboxapp.com/group?whitelabel=Arbox&referrer=SITE&lang=he&allLocations=true",
+  "wa": "https://wa.me/972525407339",
+  "ig": "https://www.instagram.com/piilaco/",
+  "fb": "https://www.facebook.com/Pilaco.Shape/",
+  "app": "https://benhaimnisim-dot.github.io/rutina-site/",
+  "privacy": "https://benhaimnisim-dot.github.io/rutina-site/legal/privacy.html",
+  "support": "https://benhaimnisim-dot.github.io/rutina-site/legal/support.html"
+ }
+}

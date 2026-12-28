@@ -1,0 +1,87 @@
+// Builds the static Pilaco site into dist/. Run: node build.mjs
+// Public address and path prefix: siteUrl and base in src/config.json ("https://pilaco.co.il" and "/" once the domain is connected).
+import fs from 'node:fs';
+// The shop files are added when the shop opens; until then the menu link is dropped.
+const {shopMode,shopBody}=fs.existsSync('shop.mjs')?await import('./shop.mjs'):{shopMode:()=>false};
+const cfg=JSON.parse(fs.readFileSync('src/config.json','utf8'));
+const URL_=(process.env.SITE_URL||cfg.siteUrl).replace(/\/$/,''),BASE=process.env.BASE||cfg.base;if(process.env.FORUM_URL)cfg.supabaseUrl=process.env.FORUM_URL;
+const read=f=>fs.readFileSync('src/'+f,'utf8'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TOPICS={fit:'כושר',food:'תזונה',train:'אימונים',health:'בריאות'};
+const L=cfg.links,TODAY=new Date().toISOString().slice(0,10);
+const arts=fs.readdirSync('src/articles').filter(f=>f.endsWith('.json')).map(f=>JSON.parse(read('articles/'+f))).filter(a=>a.approved===true)
+ .sort((a,b)=>b.date.localeCompare(a.date)||(a.order??0)-(b.order??0));
+const day=d=>new Date(d).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'long',year:'numeric'});
+
+let posts=[],reps=[],forumOk=false;
+if(cfg.supabaseUrl){const get=async t=>{const r=await fetch(`${cfg.supabaseUrl}/rest/v1/${t}`,{headers:{apikey:cfg.supabaseKey}});if(!r.ok)throw new Error(t+' '+r.status);return r.json()};
+ try{posts=await get('forum_posts?select=id,topic,title,body,name,created_at&order=created_at.desc&limit=500');reps=await get('forum_replies?select=id,post_id,body,name,created_at&order=created_at.asc&limit=5000');forumOk=true}
+ catch(e){if(process.env.STRICT)throw e;console.warn('forum not loaded:',e.message)}}
+
+const T=read('template.html'),view=v=>{const m=T.split(`<div data-v="${v}"`)[1];const s=m.slice(m.indexOf('>')+1);const end=s.search(/\n<div data-v=|\n<\/main>/);return s.slice(0,end).trim().replace(/<\/div>$/,'')};
+const footer=T.match(/<footer>[\s\S]*<\/footer>/)[0].replace('<a href="#rutina">רוטינה</a>',m=>m+(cfg.shop||process.env.SHOP?'<a href="#shop">חנות</a>':'')),SHOP=shopMode(cfg),noShop=h=>SHOP?h:h.replace(/<a href="#shop">[^<]*<\/a>/g,''),header=noShop(T.match(/<header>[\s\S]*<\/header>/)[0]),biz=T.match(/ld\+json">(.*?)<\/script>/)[1];
+const PATH={home:'',classes:'classes/',schedule:'schedule/',rutina:'rutina/',shop:'shop/',articles:'articles/',forum:'forum/',contact:'contact/',strength:'classes/#v-strength',pilates:'classes/#v-pilates'};
+const fix=h=>h.replace(/href="#([\w-]+)"/g,(m,k)=>k in PATH?`href="${BASE}${PATH[k]}"`:m).replace(/data-l="(\w+)"/g,(m,k)=>`href="${esc(L[k])}"`).replace(/(src|srcset)="img\//g,`$1="${BASE}img/`);
+const card=(a,H='h3')=>`<a href="${BASE}articles/${a.id}/"><div class="im"><img src="${BASE}img/${a.img}.jpg" alt="" loading="lazy" width="1500" height="1000"></div><span class="dim">${TOPICS[a.t]}</span><${H}>${esc(a.h)}</${H}><p>${esc(a.l)}</p></a>`;
+const ld=o=>`<script type="application/ld+json">${JSON.stringify(o).replace(/</g,'\\u003c')}</script>`;
+const crumbs=list=>ld({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:list.map(([n,p],i)=>({'@type':'ListItem',position:i+1,name:n,item:URL_+'/'+p}))});
+const pages=[];
+const page=(path,{title,desc,nav,body,head='',img='thumb',type='website',index=true,mod})=>{
+ let hd=fix(header),ft=fix(footer).replace('פרטיות באפליקציה</a>',`פרטיות באפליקציה</a><a href="${BASE}privacy/">פרטיות ונגישות</a>`);
+ if(nav!=null)hd=hd.replace(`<nav id="nav" aria-label="ראשי">`,'$&').replace(new RegExp(`(<nav[\\s\\S]*?)<a href="${BASE}${PATH[nav]}"`),`$1<a aria-current="page" href="${BASE}${PATH[nav]}"`);
+ const u=`${URL_}/${path}`;
+ const html=`<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+${index?`<link rel="canonical" href="${esc(u)}">`:'<meta name="robots" content="noindex">'}
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${type}"><meta property="og:url" content="${esc(u)}"><meta property="og:image" content="${URL_}/img/${img}.jpg"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="פילאקו">
+<link rel="icon" href="${BASE}img/icon.png"><link rel="apple-touch-icon" href="${BASE}img/icon.png"><meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wdth,wght@75..100,300..900&display=swap">
+<link rel="stylesheet" href="${BASE}style.css">
+${head}
+</head><body${(nav==='articles'&&!path.match(/articles\/./))||path==='privacy/'?' data-solid':''}>
+<a class="skip" href="#main">דילוג לתוכן</a>
+${hd}
+<main id="main">
+${body}
+</main>
+${ft}
+<script src="${BASE}schedule.js"></script><script src="${BASE}app.js"></script>
+</body></html>
+`;
+ const dir='dist/'+(path.endsWith('.html')?'':path);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.endsWith('.html')?'dist/'+path:dir+'index.html',html);
+ if(index)pages.push([u,mod])};
+
+fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist');fs.cpSync('src/img','dist/img',{recursive:true});fs.copyFileSync('src/style.css','dist/style.css');fs.copyFileSync('src/schedule.js','dist/schedule.js');
+fs.writeFileSync('dist/app.js',read('app.js').replace('__CFG__',()=>JSON.stringify({base:BASE,book:L.book,wa:L.wa,app:L.app,url:cfg.supabaseUrl,key:cfg.supabaseKey})));
+fs.writeFileSync('dist/.nojekyll','');
+
+page('',{nav:'home',title:'פילאקו | אימוני כוח ופילאטיס מכשירים ביקנעם',desc:'סטודיו בוטיק ביקנעם עילית לאימוני כוח ופילאטיס מכשירים בקבוצות קטנות. מערכת שעות, אימון ניסיון ומגזין כושר ותזונה.',head:ld(Object.assign(JSON.parse(biz),{url:URL_+'/',image:URL_+'/img/thumb.jpg'})),body:fix(view('home')).replace('id="home-a"></div>',()=>`id="home-a">${arts.slice(0,4).map(a=>card(a)).join('')}</div>`)});
+page('classes/',{nav:'classes',title:'אימוני כוח ופילאטיס מכשירים ביקנעם | פילאקו',desc:'אימוני כוח בקבוצות קטנות, פילאטיס על שישה מכשירי רפורמר, מסלול משולב ואימון אישי בסטודיו פילאקו ביקנעם.',body:fix(view('classes')).replace(/(schedule\/)" data-f="(\w)"/g,'$1#$2"')});
+page('schedule/',{nav:'schedule',title:'מערכת שעות | סטודיו פילאקו יקנעם',desc:'שעות אימוני הכוח והפילאטיס בסטודיו פילאקו ביקנעם, וקישור להרשמה לשיעור.',body:fix(view('schedule'))});
+page('rutina/',{nav:'rutina',title:'רוטינה, אפליקציית האימון הביתי של פילאקו',desc:'אימונים קצרים בבית עם טיימר, תוכנית אישית מהמאמן ומעקב התקדמות. אפשר לנסות רוטינת בוקר בעמוד.',body:fix(view('rutina'))});
+if(SHOP){fs.copyFileSync('src/shop.css','dist/shop.css');page('shop/',{nav:'shop',index:false,img:'shop/wear',title:'חנות פילאקו',desc:'החנות של סטודיו פילאקו.',head:`<link rel="stylesheet" href="${BASE}shop.css">`,body:fix(shopBody(cfg,esc))})}
+page('articles/',{nav:'articles',title:'מגזין פילאקו: כושר, תזונה, אימונים ובריאות',desc:'מאמרים קצרים וברורים על אימוני כוח, תזונה, תנועה ובריאות, מסטודיו פילאקו ביקנעם.',body:fix(view('articles')).replace('id="achips"></div>',()=>`id="achips">${Object.entries({all:'הכול',...TOPICS}).map(([k,v])=>`<button data-ac="${k}" aria-pressed="${k=='all'}">${v}</button>`).join('')}</div>`).replace('id="alist"></div>',()=>`id="alist">${arts.map(a=>card(a,'h2').replace('<a ',`<a data-t="${a.t}" `)).join('')}</div>`)});
+for(const a of arts){const more=[...arts.filter(x=>x!==a&&x.t===a.t),...arts.filter(x=>x.t!==a.t)].slice(0,3),mod=a.updated||a.date;
+ page(`articles/${a.id}/`,{nav:'articles',type:'article',img:a.img,mod,title:`${a.h} | פילאקו`,desc:a.l,
+ head:ld({'@context':'https://schema.org','@type':'Article',headline:a.h,description:a.l,image:`${URL_}/img/${a.img}.jpg`,datePublished:a.date,dateModified:mod,inLanguage:'he',author:{'@type':'Organization',name:'צוות פילאקו',url:URL_+'/'},publisher:{'@type':'Organization',name:'פילאקו',logo:{'@type':'ImageObject',url:URL_+'/img/logo-yellow.png'}},mainEntityOfPage:`${URL_}/articles/${a.id}/`})+crumbs([['בית',''],['מגזין','articles/'],[a.h,`articles/${a.id}/`]]),
+ body:`<img class="cover" src="${BASE}img/${a.img}.jpg" alt="" width="1500" height="1000"><section class="band light"><article class="read"><nav class="crumbs" aria-label="פירורי לחם"><a href="${BASE}">בית</a> / <a href="${BASE}articles/">מגזין</a> / ${TOPICS[a.t]}</nav><h1>${esc(a.h)}</h1><p class="lead">${esc(a.l)}</p><p class="sm dim">מאת צוות פילאקו, עודכן ב-<time datetime="${mod}">${day(mod)}</time></p>${a.b}<p>רוצים להתאמן איתנו ביקנעם? הנה <a href="${BASE}classes/#v-strength">אימוני הכוח</a> ו<a href="${BASE}classes/#v-pilates">שיעורי הפילאטיס</a> שלנו.</p><p class="sm dim">${a.s?'מקור: '+a.s+'. ':''}מידע כללי שאינו תחליף לייעוץ רפואי.</p><div class="row"><a class="btn k" href="${BASE}contact/">קובעים אימון ניסיון</a><a class="go" href="${BASE}forum/">יש שאלה? לפורום</a></div></article></section><section class="band light more"><div class="in"><h2>עוד במגזין</h2><div class="mag even">${more.map(x=>card(x)).join('')}</div></div></section>`})}
+
+const cnt=n=>n==1?'<b>1</b>תגובה':`<b>${n}</b>תגובות`;
+const row=p=>`<a data-t="${esc(p.topic)}" href="${BASE}forum/${p.id}/"><h2>${esc(p.title)}</h2><span class="n">${cnt(reps.filter(r=>r.post_id==p.id).length)}</span><span class="dim">${esc(p.topic)}, ${esc(p.name)}, ${day(p.created_at)}</span></a>`;
+const FT=['אימונים','תזונה','בריאות','רוטינה'];
+const RULES=`<p class="sm dim">כל הודעה עוברת אישור לפני שהיא עולה. היא תהיה גלויה לכולם, אז לא כותבים פרטים רפואיים אישיים או טלפון. במקרה דחוף מתקשרים למד"א, 101. <a href="${BASE}privacy/">פרטיות</a></p>`;
+const hp='<label class="hp" aria-hidden="true">אתר<input name="site" tabindex="-1" autocomplete="off"></label>';
+page('forum/',{nav:'forum',title:'פורום כושר, תזונה ובריאות | פילאקו',desc:'שאלות ותשובות על אימוני כוח, פילאטיס, תזונה ובריאות, בפורום של סטודיו פילאקו ביקנעם.',
+ body:`<section class="title"><h1>פורום</h1><p class="lead">שואלים, עונים ולומדים אחד מהשני.</p></section><section class="band tight"><div class="in forum"><div class="stack wide"><div class="tabs" id="fchips">${['הכול',...FT].map((c,i)=>`<button data-fc="${c}" aria-pressed="${!i}">${c}</button>`).join('')}</div><div class="flist" id="flist">${posts.map(row).join('')}</div><p id="fnone"${posts.length?' hidden':''}>עוד אין כאן שיחות. אפשר לפתוח את הראשונה.</p></div><form data-forum="post"><h2>שיחה חדשה</h2><label>שם או כינוי<input name="name" maxlength="40" required></label><label>נושא<select name="topic">${FT.map(t=>`<option>${t}</option>`).join('')}</select></label><label>כותרת<input name="title" minlength="4" maxlength="90" required></label><label>השאלה שלכם<textarea name="body" minlength="5" maxlength="1500" required></textarea></label>${hp}<p class="err" role="alert"></p><p class="ok" role="status"></p><button class="btn y">שליחה לאישור</button>${RULES}</form></div></section>`});
+for(const p of posts){const rs=reps.filter(r=>r.post_id==p.id);page(`forum/${p.id}/`,{nav:'forum',title:`${p.title} | פורום פילאקו`,desc:p.body.slice(0,150),mod:(rs.at(-1)||p).created_at.slice(0,10),
+ head:ld({'@context':'https://schema.org','@type':'DiscussionForumPosting',headline:p.title,text:p.body,datePublished:p.created_at,author:{'@type':'Person',name:p.name},url:`${URL_}/forum/${p.id}/`,comment:rs.map(r=>({'@type':'Comment',text:r.body,datePublished:r.created_at,author:{'@type':'Person',name:r.name}}))}),
+ body:`<section class="band first"><div class="in forum"><div class="stack wide thread"><a class="go" href="${BASE}forum/">כל השיחות</a><h1>${esc(p.title)}</h1><p class="dim">${esc(p.topic)}, ${esc(p.name)}, ${day(p.created_at)}</p><p class="pre">${esc(p.body)}</p>${rs.map(r=>`<div class="say"><b>${esc(r.name)} <span class="dim sm">${day(r.created_at)}</span></b><p>${esc(r.body)}</p></div>`).join('')}</div><form data-forum="reply" data-post="${p.id}"><h2>תגובה</h2><label>שם או כינוי<input name="name" maxlength="40" required></label><label>מה דעתכם?<textarea name="body" minlength="2" maxlength="1500" required></textarea></label>${hp}<p class="err" role="alert"></p><p class="ok" role="status"></p><button class="btn y">שליחה לאישור</button>${RULES}</form></div></section>`})}
+page('contact/',{nav:'contact',title:'אימון ניסיון ויצירת קשר | סטודיו פילאקו יקנעם',desc:'קובעים אימון ניסיון בכוח או בפילאטיס מכשירים. הצאלים 1, יקנעם עילית, 052-540-7339.',body:fix(view('contact'))});
+page('privacy/',{title:'פרטיות ונגישות | פילאקו',desc:'איזה מידע נשמר באתר פילאקו, ואיך פונים אלינו.',body:`<section class="band light first">${read('privacy.html').replaceAll('{BASE}',BASE)}</section>`});
+page('404.html',{title:'העמוד לא נמצא | פילאקו',desc:'העמוד לא נמצא.',index:false,body:`<section class="title"><h1>העמוד לא נמצא</h1><p class="lead">אולי הקישור השתנה. אפשר להמשיך מעמוד הבית או מהמגזין.</p><div class="row"><a class="btn y" href="${BASE}">לעמוד הבית</a><a class="btn o" href="${BASE}articles/">למגזין</a></div></section>`});
+fs.writeFileSync('dist/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(([u,m])=>`<url><loc>${esc(u)}</loc>${m?`<lastmod>${m}</lastmod>`:''}</url>`).join('\n')}\n</urlset>\n`);
+fs.writeFileSync('dist/robots.txt',`User-agent: *\nAllow: /\nSitemap: ${URL_}/sitemap.xml\n`);
+console.log(`${pages.length} pages, ${arts.length} articles, forum ${forumOk?posts.length+' posts':'not loaded'}`);
