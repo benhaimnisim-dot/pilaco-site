@@ -57,8 +57,10 @@ ${ft}
 fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist');fs.cpSync('src/img','dist/img',{recursive:true});fs.copyFileSync('src/style.css','dist/style.css');fs.copyFileSync('src/schedule.js','dist/schedule.js');
 fs.writeFileSync('dist/app.js',read('app.js').replace('__CFG__',()=>JSON.stringify({base:BASE,book:L.book,wa:L.wa,app:L.app,url:cfg.supabaseUrl,key:cfg.supabaseKey})));
 fs.writeFileSync('dist/.nojekyll','');
+// Google Search Console ownership file. Removing it drops the site's verification.
+for(const f of ['google946d2a97bf97154d.html'])fs.writeFileSync('dist/'+f,'google-site-verification: '+f);
 
-page('',{nav:'home',title:'פילאקו | אימוני כוח ופילאטיס מכשירים ביקנעם',desc:'סטודיו בוטיק ביקנעם עילית לאימוני כוח ופילאטיס מכשירים בקבוצות קטנות. מערכת שעות, אימון ניסיון ומגזין כושר ותזונה.',head:ld(Object.assign(JSON.parse(biz),{url:URL_+'/',image:URL_+'/img/thumb.jpg'})),body:fix(view('home')).replace('id="home-a"></div>',()=>`id="home-a">${arts.slice(0,4).map(a=>card(a)).join('')}</div>`)});
+page('',{nav:'home',title:'פילאקו PILACO | אימוני כוח ופילאטיס מכשירים ביקנעם',desc:'האתר הרשמי של פילאקו: סטודיו בוטיק ביקנעם עילית לאימוני כוח ופילאטיס מכשירים בקבוצות קטנות. מערכת שעות, אימון ניסיון ומגזין כושר ותזונה.',head:ld(Object.assign(JSON.parse(biz),{'@id':URL_+'/#studio',url:URL_+'/',image:URL_+'/img/thumb.jpg',logo:URL_+'/img/icon.png'}))+ld({'@context':'https://schema.org','@type':'WebSite',name:'פילאקו',alternateName:['PILACO','Pilaco','סטודיו פילאקו','פילאקו יקנעם'],url:URL_+'/',inLanguage:'he',publisher:{'@id':URL_+'/#studio'}}),body:fix(view('home')).replace('id="home-a"></div>',()=>`id="home-a">${arts.slice(0,4).map(a=>card(a)).join('')}</div>`)});
 page('classes/',{nav:'classes',title:'אימוני כוח ופילאטיס מכשירים ביקנעם | פילאקו',desc:'אימוני כוח בקבוצות קטנות, פילאטיס על שישה מכשירי רפורמר, מסלול משולב ואימון אישי בסטודיו פילאקו ביקנעם.',body:fix(view('classes')).replace(/(schedule\/)" data-f="(\w)"/g,'$1#$2"')});
 page('schedule/',{nav:'schedule',title:'מערכת שעות | סטודיו פילאקו יקנעם',desc:'שעות אימוני הכוח והפילאטיס בסטודיו פילאקו ביקנעם, וקישור להרשמה לשיעור.',body:fix(view('schedule'))});
 page('rutina/',{nav:'rutina',title:'רוטינה, אפליקציית האימון הביתי של פילאקו',desc:'אימונים קצרים בבית עם טיימר, תוכנית אישית מהמאמן ומעקב התקדמות. אפשר לנסות רוטינת בוקר בעמוד.',body:fix(view('rutina'))});
