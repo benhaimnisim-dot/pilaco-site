@@ -13,7 +13,7 @@ const drawN=()=>{const[d,h]=now();for(let i=0;i<8;i++){const j=(d+i)%7,c=(WEEK[j
 $('next').innerHTML=`<b>השיעור הבא: ${i==0?'היום':i==1?'מחר':'יום '+DAYS[j]}, ${c[0][0]}</b><span>${k.join(' או ')}</span>`;return}};
 
 /* סינון מאמרים ושיחות */
-const filter=(list,key,all_)=>{let n=0;[...$(list).children].forEach(e=>{e.hidden=key!=all_&&e.dataset.t!=key;if(!e.hidden)n++});return n};
+const filter=(list,key,all_)=>{let n=0;[...$(list).children].forEach(e=>{e.hidden=key!=all_&&e.dataset.t!=key&&!(list=='alist'&&e.dataset.t.split(' ').includes(key));if(!e.hidden)n++});return n};
 
 /* נגן: הרוטינה "פתיחת בוקר" מהאפליקציה */
 const R=[['הליכה במקום עדינה','מרימים את הברכיים בעדינות.',2,30],['הרמת כתפיים קלה','בישיבה, מרימים ידיים לגובה הכתפיים ומורידים לאט.',1,30],['מתיחות צוואר וכתפיים','מטים את הראש לאט לכל צד ומחזיקים, ואז מסובבים כתפיים לאחור.',1,30],['פלאנק על הברכיים','נשענים על האמות והברכיים, מחזקים את הבטן וממשיכים לנשום.',2,20]];
