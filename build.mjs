@@ -7,6 +7,8 @@ const cfg=JSON.parse(fs.readFileSync('src/config.json','utf8'));
 const URL_=(process.env.SITE_URL||cfg.siteUrl).replace(/\/$/,''),BASE=process.env.BASE||cfg.base;if(process.env.FORUM_URL)cfg.supabaseUrl=process.env.FORUM_URL;
 const read=f=>fs.readFileSync('src/'+f,'utf8'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const TOPICS={fit:'כושר',food:'תזונה',train:'אימונים',health:'בריאות'},NEWS='מה חדש בעולם הכושר';
+// New file address on every build, so a returning visitor never gets new pages with old styles.
+const VER=Date.now().toString(36);
 const L=cfg.links,TODAY=new Date().toISOString().slice(0,10);
 const arts=fs.readdirSync('src/articles').filter(f=>f.endsWith('.json')).map(f=>JSON.parse(read('articles/'+f))).filter(a=>a.approved===true)
  .sort((a,b)=>b.date.localeCompare(a.date)||(a.order??0)-(b.order??0));
@@ -41,7 +43,7 @@ ${index?`<link rel="canonical" href="${esc(u)}">`:'<meta name="robots" content="
 <link rel="icon" href="${BASE}img/icon.png"><link rel="apple-touch-icon" href="${BASE}img/icon.png"><meta name="theme-color" content="#0a0a0a">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wdth,wght@75..100,300..900&display=swap">
-<link rel="stylesheet" href="${BASE}style.css">
+<link rel="stylesheet" href="${BASE}style.css?v=${VER}">
 ${head}
 </head><body${(nav==='articles'&&!path.match(/articles\/./))||path==='privacy/'?' data-solid':''}>
 <a class="skip" href="#main">דילוג לתוכן</a>
@@ -50,7 +52,7 @@ ${hd}
 ${body}
 </main>
 ${ft}
-<script src="${BASE}schedule.js"></script><script src="${BASE}app.js"></script>
+<script src="${BASE}schedule.js?v=${VER}"></script><script src="${BASE}app.js?v=${VER}"></script>
 </body></html>
 `;
  const dir='dist/'+(path.endsWith('.html')?'':path);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.endsWith('.html')?'dist/'+path:dir+'index.html',html);
