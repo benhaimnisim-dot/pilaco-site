@@ -57,7 +57,7 @@ ${ft}
  if(index)pages.push([u,mod])};
 
 fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist');fs.cpSync('src/img','dist/img',{recursive:true});fs.copyFileSync('src/style.css','dist/style.css');fs.copyFileSync('src/schedule.js','dist/schedule.js');
-fs.writeFileSync('dist/app.js',read('app.js').replace('__CFG__',()=>JSON.stringify({base:BASE,book:L.book,wa:L.wa,app:L.app,url:cfg.supabaseUrl,key:cfg.supabaseKey})));
+fs.writeFileSync('dist/app.js',read('app.js').replace('REVIEWS_JSON',()=>JSON.stringify(JSON.parse(read('reviews.json')))).replace('__CFG__',()=>JSON.stringify({base:BASE,book:L.book,wa:L.wa,app:L.app,url:cfg.supabaseUrl,key:cfg.supabaseKey})));
 fs.writeFileSync('dist/.nojekyll','');
 // Google Search Console ownership file. Removing it drops the site's verification.
 for(const f of ['google946d2a97bf97154d.html'])fs.writeFileSync('dist/'+f,'google-site-verification: '+f);

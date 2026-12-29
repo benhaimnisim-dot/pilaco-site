@@ -42,11 +42,14 @@ const msg=()=>{const[n,w,t,m]=['c-n','c-w','c-t','c-m'].map(val);$('wa').href=LI
 if($('cf')){$('wa').addEventListener('click',e=>{const bad=!val('c-n');$('cerr').textContent=bad?'כתבו שם, ואז אפשר להמשיך.':'';if(bad){e.preventDefault();$('c-n').focus()}});
 $('cf').addEventListener('input',()=>{msg();$('cerr').textContent=''});$('cf').addEventListener('submit',e=>{e.preventDefault();$('wa').click()});msg()}
 
-const hd=document.querySelector('header'),menu=o=>{hd.classList.toggle('open',o);$('menu').setAttribute('aria-expanded',o);$('menu').textContent=o?'סגירה':'תפריט'};
+const hd=document.querySelector('header'),menu=o=>{hd.classList.toggle('open',o);$('menu').setAttribute('aria-expanded',o);$('menu').setAttribute('aria-label',o?'סגירה':'תפריט')};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(b.id=='menu')menu(!hd.classList.contains('open'));
 if(d.f){flt=d.f;drawW()}if(d.d){day=+d.d;drawW()}if(d.ac||d.fc){b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));if(d.ac)filter('alist',d.ac,'all');else $('fnone').hidden=filter('flist',d.fc,'הכול')>0}
 if(d.p){if(d.p=='next')next();if(d.p=='again')begin(0,false);if(d.p=='pause'){pl.run=!pl.run;if(pl.run)pl.end=Date.now()+pl.left*1000}drawP()}});
 const bar=()=>hd.classList.toggle('solid',scrollY>40||'solid'in document.body.dataset);addEventListener('scroll',bar,{passive:true});bar();
+const REVIEWS=REVIEWS_JSON;
+// A different Google review on each visit, word for word from src/reviews.json
+if($('review')){const v=REVIEWS[Math.floor(Math.random()*REVIEWS.length)];document.querySelector('#review blockquote').textContent=`"${v.t}"`;document.querySelector('#review .dim').textContent=v.n+', ביקורת בגוגל'}
 if($('week')){const h=location.hash.slice(1);if(h=='s'||h=='p')flt=h;drawW()}if($('next'))drawN();if($('player'))drawP();
 }
