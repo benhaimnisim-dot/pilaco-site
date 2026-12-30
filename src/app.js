@@ -38,8 +38,8 @@ const n=f.elements.name.value;f.reset();f.elements.name.value=n;ok.textContent='
 const val=i=>$(i).value.trim();
 
 /* הודעת וואטסאפ מוכנה */
-const msg=()=>{const[n,w,t,m]=['c-n','c-w','c-t','c-m'].map(val);$('wa').href=LINKS.wa+'?text='+encodeURIComponent(`היי, כאן ${n}. אשמח לקבוע אימון ניסיון בפילאקו.\nמעניין אותי: ${w}\nנוח לי: ${t}${m?'\n'+m:''}`)};
-if($('cf')){$('wa').addEventListener('click',e=>{const bad=!val('c-n');$('cerr').textContent=bad?'כתבו שם, ואז אפשר להמשיך.':'';if(bad){e.preventDefault();$('c-n').focus()}});
+const msg=()=>{const[n,w,t,m]=['c-n','c-w','c-t','c-m'].map(val);$('wa').href=LINKS.wa+'?text='+encodeURIComponent(`היי, כאן ${n}. ${/ארגון|אונליין/.test(w)?'אשמח לשמוע פרטים':'אשמח לקבוע אימון ניסיון בפילאקו'}.\nמעניין אותי: ${w}\nנוח לי: ${t}${m?'\n'+m:''}`)};
+if($('cf')){const o=new URLSearchParams(location.search).get('t')=='team'&&document.querySelector('option[data-t=team]');if(o)o.selected=true;$('wa').addEventListener('click',e=>{const bad=!val('c-n');$('cerr').textContent=bad?'כתבו שם, ואז אפשר להמשיך.':'';if(bad){e.preventDefault();$('c-n').focus()}});
 $('cf').addEventListener('input',()=>{msg();$('cerr').textContent=''});$('cf').addEventListener('submit',e=>{e.preventDefault();$('wa').click()});msg()}
 
 const hd=document.querySelector('header'),menu=o=>{hd.classList.toggle('open',o);$('menu').setAttribute('aria-expanded',o);$('menu').setAttribute('aria-label',o?'סגירה':'תפריט')};
