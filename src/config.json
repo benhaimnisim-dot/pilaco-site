@@ -1,7 +1,7 @@
 {
  "siteUrl": "https://pilaco.co.il",
  "base": "/",
- "shop": false,
+ "shop": "soon",
  "supabaseUrl": "https://vbefekfplkaeqbiftgbr.supabase.co",
  "supabaseKey": "sb_publishable_tbc5trOjt-XCDPsTglNBFA_aPTkqvO5",
  "links": {

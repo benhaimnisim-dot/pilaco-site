@@ -1,8 +1,8 @@
 // Builds the static Pilaco site into dist/. Run: node build.mjs
 // Public address and path prefix: siteUrl and base in src/config.json ("https://pilaco.co.il" and "/" once the domain is connected).
 import fs from 'node:fs';
-// The shop files are added when the shop opens; until then the menu link is dropped.
-const {shopMode,shopBody}=fs.existsSync('shop.mjs')?await import('./shop.mjs'):{shopMode:()=>false};
+// Without shop.mjs, or with "shop": false in src/config.json, the shop page, its menu link and the rail are dropped.
+const {shopMode,shopBody,railHtml}=fs.existsSync('shop.mjs')?await import('./shop.mjs'):{shopMode:()=>false};
 const cfg=JSON.parse(fs.readFileSync('src/config.json','utf8'));
 const URL_=(process.env.SITE_URL||cfg.siteUrl).replace(/\/$/,''),BASE=process.env.BASE||cfg.base;if(process.env.FORUM_URL)cfg.supabaseUrl=process.env.FORUM_URL;
 const read=f=>fs.readFileSync('src/'+f,'utf8'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -64,7 +64,9 @@ fs.writeFileSync('dist/.nojekyll','');
 // Google Search Console ownership file. Removing it drops the site's verification.
 for(const f of ['google946d2a97bf97154d.html'])fs.writeFileSync('dist/'+f,'google-site-verification: '+f);
 
-page('',{nav:'home',title:'פילאקו PILACO | אימוני כוח ופילאטיס מכשירים ביקנעם',desc:'האתר הרשמי של פילאקו: סטודיו בוטיק ביקנעם עילית לאימוני כוח ופילאטיס מכשירים בקבוצות קטנות. מערכת שעות, אימון ניסיון ומגזין כושר ותזונה.',head:ld(Object.assign(JSON.parse(biz),{'@id':URL_+'/#studio',url:URL_+'/',image:URL_+'/img/thumb.jpg',logo:URL_+'/img/icon.png'}))+ld({'@context':'https://schema.org','@type':'WebSite',name:'פילאקו',alternateName:['PILACO','Pilaco','סטודיו פילאקו','פילאקו יקנעם'],url:URL_+'/',inLanguage:'he',publisher:{'@id':URL_+'/#studio'}}),body:fix(view('home')).replace('id="home-a"></div>',()=>`id="home-a">${arts.slice(0,4).map(a=>card(a)).join('')}</div>`)});
+if(SHOP){for(const f of['shop.css','rail.css'])fs.copyFileSync('src/'+f,'dist/'+f);fs.writeFileSync('dist/shop.js',read('shop.js').replace('__WA__',()=>L.wa))}
+const shopHead=SHOP?`<link rel="stylesheet" href="${BASE}rail.css?v=${VER}"><script src="${BASE}shop.js?v=${VER}" defer></script>`:'',homeRail=h=>SHOP?h.replace('<section class="split">',m=>railHtml(cfg,esc,true)+m):h;
+page('',{nav:'home',title:'פילאקו PILACO | אימוני כוח ופילאטיס מכשירים ביקנעם',desc:'האתר הרשמי של פילאקו: סטודיו בוטיק ביקנעם עילית לאימוני כוח ופילאטיס מכשירים בקבוצות קטנות. מערכת שעות, אימון ניסיון ומגזין כושר ותזונה.',head:ld(Object.assign(JSON.parse(biz),{'@id':URL_+'/#studio',url:URL_+'/',image:URL_+'/img/thumb.jpg',logo:URL_+'/img/icon.png'}))+ld({'@context':'https://schema.org','@type':'WebSite',name:'פילאקו',alternateName:['PILACO','Pilaco','סטודיו פילאקו','פילאקו יקנעם'],url:URL_+'/',inLanguage:'he',publisher:{'@id':URL_+'/#studio'}})+shopHead,body:fix(homeRail(view('home'))).replace('id="home-a"></div>',()=>`id="home-a">${arts.slice(0,4).map(a=>card(a)).join('')}</div>`)});
 page('classes/',{nav:'classes',title:'סטודיו לאימונים וכושר ביקנעם | פילאקו',desc:'סטודיו לאימונים ביקנעם עילית: אימוני כוח בקבוצות קטנות, פילאטיס על שישה מכשירי רפורמר, מסלול משולב ואימון אישי בסטודיו פילאקו ביקנעם.',body:fix(view('classes')).replace(/(schedule\/)" data-f="(\w)"/g,'$1#$2"')});
 // One page per service: people search for the service and the town, and each page answers that one search.
 const faqLd=q=>ld({'@context':'https://schema.org','@type':'FAQPage',mainEntity:q.map(([n,t])=>({'@type':'Question',name:n,acceptedAnswer:{'@type':'Answer',text:t}}))});
@@ -89,7 +91,7 @@ service('teams/',{name:'חברות ומוסדות',title:'אימונים לחב�
  faq:[['אתם מגיעים גם למשרדים?','כן. אפשר להתאמן אצלכם במשרד או אצלנו בסטודיו ביקנעם.'],['בצוות שלנו יש רמות שונות. זה מתאים?','כן. לכל תרגיל יש גרסה קלה וגרסה מאתגרת, וכל אחד בוחר מה נכון לו.'],['אפשר לשלב כוח ופילאטיס באותו מפגש?','כן. מתאימים את השילוב לקבוצה ולזמן שיש לכם.'],['איך מקבלים פרטים?','שולחים הודעה מעמוד צור קשר, או מתקשרים ל-052-540-7339.']]});
 page('schedule/',{nav:'schedule',title:'מערכת שעות | סטודיו פילאקו יקנעם',desc:'שעות אימוני הכוח והפילאטיס בסטודיו פילאקו ביקנעם, וקישור להרשמה לשיעור.',body:fix(view('schedule'))});
 page('rutina/',{nav:'rutina',title:'רוטינה, אפליקציית האימון הביתי של פילאקו',desc:'אימונים קצרים בבית עם טיימר, תוכנית אישית מהמאמן ומעקב התקדמות. אפשר לנסות רוטינת בוקר בעמוד.',body:fix(view('rutina'))});
-if(SHOP){fs.copyFileSync('src/shop.css','dist/shop.css');page('shop/',{nav:'shop',index:false,img:'shop/wear',title:'חנות פילאקו',desc:'החנות של סטודיו פילאקו.',head:`<link rel="stylesheet" href="${BASE}shop.css">`,body:fix(shopBody(cfg,esc))})}
+if(SHOP)page('shop/',{nav:'shop',index:false,img:'shop/wear',title:'חנות פילאקו, בהקמה',desc:'בגדי ספורט לנשים וציוד פילאטיס וכוח לבית, מבית פילאקו. החנות בהקמה.',head:`<link rel="stylesheet" href="${BASE}shop.css?v=${VER}">`+shopHead,body:fix(shopBody(cfg,esc))});
 page('articles/',{nav:'articles',title:'מגזין פילאקו: כושר, תזונה, אימונים ובריאות',desc:'מאמרים קצרים וברורים על אימוני כוח, תזונה, תנועה ובריאות, מסטודיו פילאקו ביקנעם.',body:fix(view('articles')).replace('<div class="tabs" id="achips">',m=>(fresh.length?corner(3,'h3')+'<h2>כל המאמרים</h2>':'')+m).replace('id="achips"></div>',()=>`id="achips">${Object.entries({all:'הכול',...(fresh.length?{news:'מה חדש'}:{}),...TOPICS}).map(([k,v])=>`<button data-ac="${k}" aria-pressed="${k=='all'}">${v}</button>`).join('')}</div>`).replace('id="alist"></div>',()=>`id="alist">${[...arts.filter(a=>!fresh.slice(0,3).includes(a)),...fresh.slice(0,3)].map(a=>card(a,'h2').replace('<a ',`<a data-t="${a.t}${a.news===true?' news':''}" `)).join('')}</div>`)});
 for(const a of arts){const more=[...arts.filter(x=>x!==a&&x.t===a.t),...arts.filter(x=>x.t!==a.t)].slice(0,3),mod=a.updated||a.date;
  page(`articles/${a.id}/`,{nav:'articles',type:'article',img:a.img,mod,title:`${a.seo||a.h} | פילאקו`,desc:a.desc||a.l,
