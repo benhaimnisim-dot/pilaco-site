@@ -54,9 +54,10 @@ if($('review')){const v=REVIEWS[Math.floor(Math.random()*REVIEWS.length)];docume
 if($('week')){const h=location.hash.slice(1);if(h=='s'||h=='p')flt=h;drawW()}if($('next'))drawN();if($('player'))drawP();
 
 /* Visit count: page, whether the visit started here, the site it came from, phone or not.
-   No cookies, no id, nothing kept in the browser. Only the studio can read the table. */
+   No cookies, no id, nothing kept in the visitor's browser. Only the studio can read the table.
+   The studio opens /me/ once in each of its browsers; that leaves a mark there (localStorage nocount) and nothing is counted from it. */
 const send=(path,entry,source)=>fetch(CFG.url+'/rest/v1/visits',{method:'POST',keepalive:true,headers:{apikey:CFG.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({path,entry,source,mobile:matchMedia('(pointer:coarse)').matches})}).catch(()=>{});
-const canon=document.querySelector('link[rel=canonical]'),path=canon?new URL(canon.href).pathname:location.pathname.startsWith('/shop/')?location.pathname.toLowerCase():'',own=!!CFG.url&&(window.countTest||!navigator.webdriver&&['pilaco.co.il','www.pilaco.co.il'].includes(location.hostname));
+const canon=document.querySelector('link[rel=canonical]'),path=canon?new URL(canon.href).pathname:location.pathname.startsWith('/shop/')?location.pathname.toLowerCase():'',own=!!CFG.url&&!(()=>{try{return localStorage.nocount}catch{}})()&&(window.countTest||!navigator.webdriver&&['pilaco.co.il','www.pilaco.co.il'].includes(location.hostname));
 const count=()=>{const nav=performance.getEntriesByType('navigation')[0];if(!own||!path||nav&&nav.type!='navigate')return;
 let from='';try{from=new URL(document.referrer).hostname.replace(/^www\./,'')}catch{}
 const entry=from!=location.hostname.replace(/^www\./,''),q=new URLSearchParams(location.search);
