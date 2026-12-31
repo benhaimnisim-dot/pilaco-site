@@ -55,11 +55,14 @@ if($('week')){const h=location.hash.slice(1);if(h=='s'||h=='p')flt=h;drawW()}if(
 
 /* Visit count: page, whether the visit started here, the site it came from, phone or not.
    No cookies, no id, nothing kept in the browser. Only the studio can read the table. */
-const count=()=>{const c=document.querySelector('link[rel=canonical]'),nav=performance.getEntriesByType('navigation')[0];
-if(!CFG.url||!c||navigator.webdriver&&!window.countTest||location.hostname!=new URL(c.href).hostname&&!window.countTest||nav&&nav.type!='navigate')return;
+const send=(path,entry,source)=>fetch(CFG.url+'/rest/v1/visits',{method:'POST',keepalive:true,headers:{apikey:CFG.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({path,entry,source,mobile:matchMedia('(pointer:coarse)').matches})}).catch(()=>{});
+const canon=document.querySelector('link[rel=canonical]'),path=canon?new URL(canon.href).pathname:location.pathname.startsWith('/shop/')?location.pathname.toLowerCase():'',own=!!CFG.url&&(window.countTest||!navigator.webdriver&&['pilaco.co.il','www.pilaco.co.il'].includes(location.hostname));
+const count=()=>{const nav=performance.getEntriesByType('navigation')[0];if(!own||!path||nav&&nav.type!='navigate')return;
 let from='';try{from=new URL(document.referrer).hostname.replace(/^www\./,'')}catch{}
 const entry=from!=location.hostname.replace(/^www\./,''),q=new URLSearchParams(location.search);
 if(!entry)from='';else if(!from)from=q.get('utm_source')||(q.has('fbclid')?'facebook.com':q.has('gclid')?'google.com':'');
-fetch(CFG.url+'/rest/v1/visits',{method:'POST',keepalive:true,headers:{apikey:CFG.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({path:new URL(c.href).pathname,entry,source:from.toLowerCase().replace(/[^a-z0-9.-]/g,'').slice(0,80),mobile:matchMedia('(pointer:coarse)').matches})}).catch(()=>{})};
+send(path,entry,from.toLowerCase().replace(/[^a-z0-9.-]/g,'').slice(0,80))};
+/* A click on anything with data-count="shop/notify" is counted as /click/shop/notify, once per page view. */
+const hit=new Set;document.addEventListener('click',e=>{const k=e.target.closest('[data-count]')?.dataset.count;if(own&&k&&!hit.has(k)){hit.add(k);send('/click/'+k,false,'')}});
 count();
 }
