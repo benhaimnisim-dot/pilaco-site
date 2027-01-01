@@ -21,7 +21,7 @@ if(cfg.supabaseUrl){const get=async t=>{const r=await fetch(`${cfg.supabaseUrl}/
 
 const T=read('template.html'),view=v=>{const m=T.split(`<div data-v="${v}"`)[1];const s=m.slice(m.indexOf('>')+1);const end=s.search(/\n<div data-v=|\n<\/main>/);return s.slice(0,end).trim().replace(/<\/div>$/,'')};
 const footer=T.match(/<footer>[\s\S]*<\/footer>/)[0].replace('<a href="#rutina">רוטינה</a>',m=>m+(cfg.shop||process.env.SHOP?'<a href="#shop">חנות</a>':'')),SHOP=shopMode(cfg),noShop=h=>SHOP?h:h.replace(/<a href="#shop">[^<]*<\/a>/g,''),header=noShop(T.match(/<header>[\s\S]*<\/header>/)[0]),biz=T.match(/ld\+json">(.*?)<\/script>/)[1];
-const PATH={home:'',classes:'classes/',schedule:'schedule/',rutina:'rutina/',shop:'shop/',articles:'articles/',forum:'forum/',contact:'contact/',strength:'strength/',pilates:'pilates/',personal:'personal/',adults:'adults/',teams:'teams/'};
+const PATH={home:'',classes:'classes/',schedule:'schedule/',rutina:'rutina/',shop:'shop/',articles:'articles/',forum:'forum/',contact:'contact/',strength:'strength/',pilates:'pilates/',personal:'personal/',adults:'adults/',teams:'teams/',privacy:'privacy/'};
 const fix=h=>h.replace(/href="#([\w-]+)"/g,(m,k)=>k in PATH?`href="${BASE}${PATH[k]}"`:m).replace(/data-l="(\w+)"/g,(m,k)=>`href="${esc(L[k])}"`).replace(/(src|srcset)="img\//g,`$1="${BASE}img/`);
 const card=(a,H='h3')=>`<a href="${BASE}articles/${a.id}/"><div class="im"><img src="${BASE}img/${a.img}.jpg" alt="" loading="lazy" width="1500" height="1000"></div><span class="dim">${TOPICS[a.t]}</span><${H}>${esc(a.h)}</${H}><p>${esc(a.l)}</p></a>`;
 const ld=o=>`<script type="application/ld+json">${JSON.stringify(o).replace(/</g,'\\u003c')}</script>`;
@@ -30,7 +30,7 @@ const crumbs=list=>ld({'@context':'https://schema.org','@type':'BreadcrumbList',
 const fresh=arts.filter(a=>a.news===true),corner=(n,H)=>`<div class="stack news" id="news"><h2>${NEWS}</h2><div class="mag even">${fresh.slice(0,n).map(a=>card(a,H)).join('')}</div></div>`;
 const pages=[];
 const page=(path,{title,desc,nav,body,head='',img='thumb',type='website',index=true,mod})=>{
- let hd=fix(header),ft=fix(footer).replace('פרטיות באפליקציה</a>',`פרטיות באפליקציה</a><a href="${BASE}privacy/">פרטיות ונגישות</a>`);
+ let hd=fix(header),ft=fix(footer).replace('פרטיות באפליקציה</a>',`פרטיות באפליקציה</a><a href="${BASE}privacy/">פרטיות באתר</a><a href="${BASE}accessibility/">הצהרת נגישות</a>`);
  if(nav!=null)hd=hd.replace(`<nav id="nav" aria-label="ראשי">`,'$&').replace(new RegExp(`(<nav[\\s\\S]*?)<a href="${BASE}${PATH[nav]}"`),`$1<a aria-current="page" href="${BASE}${PATH[nav]}"`);
  const u=`${URL_}/${path}`;
  const html=`<!DOCTYPE html>
@@ -45,7 +45,7 @@ ${index?`<link rel="canonical" href="${esc(u)}">`:'<meta name="robots" content="
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wdth,wght@75..100,300..900&display=swap">
 <link rel="stylesheet" href="${BASE}style.css?v=${VER}">
 ${head}
-</head><body${(nav==='articles'&&!path.match(/articles\/./))||path==='privacy/'?' data-solid':''}>
+</head><body${(nav==='articles'&&!path.match(/articles\/./))||['privacy/','accessibility/'].includes(path)?' data-solid':''}>
 <a class="skip" href="#main">דילוג לתוכן</a>
 ${hd}
 <main id="main">
@@ -101,7 +101,7 @@ for(const a of arts){const more=[...arts.filter(x=>x!==a&&x.t===a.t),...arts.fil
 const cnt=n=>n==1?'<b>1</b>תגובה':`<b>${n}</b>תגובות`;
 const row=p=>`<a data-t="${esc(p.topic)}" href="${BASE}forum/${p.id}/"><h2>${esc(p.title)}</h2><span class="n">${cnt(reps.filter(r=>r.post_id==p.id).length)}</span><span class="dim">${esc(p.topic)}, ${esc(p.name)}, ${day(p.created_at)}</span></a>`;
 const FT=['אימונים','תזונה','בריאות','רוטינה'];
-const RULES=`<p class="sm dim">כל הודעה עוברת אישור לפני שהיא עולה. היא תהיה גלויה לכולם, אז לא כותבים פרטים רפואיים אישיים או טלפון. במקרה דחוף מתקשרים למד"א, 101. <a href="${BASE}privacy/">פרטיות</a></p>`;
+const RULES=`<p class="sm dim">השם או הכינוי וההודעה נשמרים כדי לפרסם אותם בפורום, ורק אם בחרתם לכתוב. כל הודעה עוברת אישור לפני שהיא עולה. היא תהיה גלויה לכולם, אז לא כותבים פרטים רפואיים אישיים או טלפון. במקרה דחוף מתקשרים למד"א, 101. <a href="${BASE}privacy/">פרטיות</a></p>`;
 const hp='<label class="hp" aria-hidden="true">אתר<input name="site" tabindex="-1" autocomplete="off"></label>';
 page('forum/',{nav:'forum',title:'פורום כושר, תזונה ובריאות | פילאקו',desc:'שאלות ותשובות על אימוני כוח, פילאטיס, תזונה ובריאות, בפורום של סטודיו פילאקו ביקנעם.',
  body:`<section class="title"><h1>פורום</h1><p class="lead">שואלים, עונים ולומדים אחד מהשני.</p></section><section class="band tight"><div class="in forum"><div class="stack wide"><div class="tabs" id="fchips">${['הכול',...FT].map((c,i)=>`<button data-fc="${c}" aria-pressed="${!i}">${c}</button>`).join('')}</div><div class="flist" id="flist">${posts.map(row).join('')}</div><p id="fnone"${posts.length?' hidden':''}>עוד אין כאן שיחות. אפשר לפתוח את הראשונה.</p></div><form data-forum="post"><h2>שיחה חדשה</h2><label>שם או כינוי<input name="name" maxlength="40" required></label><label>נושא<select name="topic">${FT.map(t=>`<option>${t}</option>`).join('')}</select></label><label>כותרת<input name="title" minlength="4" maxlength="90" required></label><label>השאלה שלכם<textarea name="body" minlength="5" maxlength="1500" required></textarea></label>${hp}<p class="err" role="alert"></p><p class="ok" role="status"></p><button class="btn y">שליחה לאישור</button>${RULES}</form></div></section>`});
@@ -113,7 +113,8 @@ for(const p of posts){const rs=reps.filter(r=>r.post_id==p.id);page(`forum/${p.i
  head:ld({'@context':'https://schema.org','@type':'DiscussionForumPosting',headline:p.title,text:plain(p.body),datePublished:p.created_at,author:{'@type':'Person',name:p.name},url:`${URL_}/forum/${p.id}/`,comment:rs.map(r=>({'@type':'Comment',text:r.body,datePublished:r.created_at,author:{'@type':'Person',name:r.name}}))}),
  body:`<section class="band first"><div class="in forum"><div class="stack wide thread"><a class="go" href="${BASE}forum/">כל השיחות</a><h1>${esc(p.title)}</h1><p class="dim">${esc(p.topic)}, ${esc(p.name)}, ${day(p.created_at)}</p><p class="pre">${linked(p.body)}</p>${rs.map(r=>`<div class="say"><b>${esc(r.name)} <span class="dim sm">${day(r.created_at)}</span></b><p>${esc(r.body)}</p></div>`).join('')}</div><form data-forum="reply" data-post="${p.id}"><h2>תגובה</h2><label>שם או כינוי<input name="name" maxlength="40" required></label><label>מה דעתכם?<textarea name="body" minlength="2" maxlength="1500" required></textarea></label>${hp}<p class="err" role="alert"></p><p class="ok" role="status"></p><button class="btn y">שליחה לאישור</button>${RULES}</form></div></section>`})}
 page('contact/',{nav:'contact',title:'אימון ניסיון ויצירת קשר | סטודיו פילאקו יקנעם',desc:'קובעים אימון ניסיון בכוח או בפילאטיס מכשירים. הצאלים 1, יקנעם עילית, 052-540-7339.',body:fix(view('contact'))});
-page('privacy/',{title:'פרטיות ונגישות | פילאקו',desc:'איזה מידע נשמר באתר פילאקו, ואיך פונים אלינו.',body:`<section class="band light first">${read('privacy.html').replaceAll('{BASE}',BASE)}</section>`});
+page('privacy/',{title:'פרטיות באתר | פילאקו',desc:'איזה מידע נשמר באתר פילאקו, ואיך פונים אלינו.',body:`<section class="band light first">${read('privacy.html').replaceAll('{BASE}',BASE)}</section>`});
+page('accessibility/',{title:'הצהרת נגישות | פילאקו',desc:'איך האתר של פילאקו הונגש, ואיך פונים אלינו כשמשהו לא נגיש.',body:`<section class="band light first">${read('accessibility.html').replaceAll('{BASE}',BASE)}</section>`});
 // For the studio: opening /me/ marks this browser so its visits are not counted (see the end of src/app.js).
 page('me/',{title:'לא סופרים אותי | פילאקו',desc:'עמוד של צוות פילאקו.',index:false,body:`<section class="title"><h1 id="me-h" aria-live="polite">רגע...</h1><p class="lead" id="me-p"></p><div class="row"><a class="btn y" href="${BASE}">לעמוד הבית</a><button class="btn o" id="me-b" type="button" hidden></button></div></section><script>{
 const $=i=>document.getElementById(i),show=on=>{let ok=false;try{on?localStorage.nocount='1':localStorage.removeItem('nocount');ok=!!localStorage.nocount===on}catch{}
