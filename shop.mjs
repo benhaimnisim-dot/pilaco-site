@@ -18,7 +18,7 @@ export const shopBody=(cfg,esc)=>{
  const G=load().groups,wm=wordmark();
  const card=x=>`<button data-open="${x.id}" data-count="shop/open/${x.id}" aria-haspopup="dialog"><span class="im"><img src="img/shop/${x.img}.jpg" alt="${esc(x.n)}" width="900" height="1129" loading="lazy"><span class="tag">בקרוב</span></span><span class="c"><span>${esc(x.n)}</span></span><p class="dim">${esc(x.d)}</p></button>`;
  const grp=g=>`<section class="band${g.brand||g.equip?'':' tight'}" id="${g.id}"><div class="in">${g.brand?`<div class="dep-h">${wm}</div>`:g.equip?'<div class="dep-h"><h2>ציוד לבית</h2></div>':''}<h3>${esc(g.title)}</h3><div class="goods">${g.items.map(card).join('')}</div></div></section>`;
- const dlg=x=>`<dialog id="d-${x.id}" aria-labelledby="h-${x.id}" data-id="${x.id}" data-name="${esc(x.n)}"><img src="img/shop/${x.back||x.img}.jpg" alt="${x.back?'מבט מאחור':''}" width="900" height="1129" loading="lazy"><div><button class="x" data-close>סגירה</button><h2 id="h-${x.id}">${esc(x.n)}</h2>${details(x,'s',cfg,esc)}</div></dialog>`;
+ const dlg=x=>`<dialog id="d-${x.id}" aria-labelledby="h-${x.id}" data-id="${x.id}" data-name="${esc(x.n)}"><img src="img/shop/${x.back||x.img}.jpg" alt="${esc(x.balt||(x.back?'מבט מאחור':''))}" width="900" height="1129" loading="lazy"><div><button class="x" data-close>סגירה</button><h2 id="h-${x.id}">${esc(x.n)}</h2>${details(x,'s',cfg,esc)}</div></dialog>`;
  return fs.readFileSync('src/shop.html','utf8')
   .replace('{NOTE}','<p class="soon">החנות בהקמה. התמונות להמחשה. ראיתם משהו שאהבתם? פותחים אותו ולוחצים "עדכנו אותי כשזה במלאי".</p>')
   .replace('{RAIL}',()=>railHtml(cfg,esc,false))
