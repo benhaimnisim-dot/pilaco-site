@@ -2,8 +2,9 @@
 // "shop": "soon" in src/config.json shows it, false hides the page, the menu link and the rail on the home page.
 import fs from 'node:fs';
 export const shopMode=cfg=>process.env.SHOP||cfg.shop||false;
-const load=()=>JSON.parse(fs.readFileSync('src/shop.json','utf8'));
-const wordmark=()=>fs.readFileSync('src/shop.html','utf8').match(/<svg[^>]*class="wm"[\s\S]*?<\/svg>/)[0];
+// A group with "hidden": true stays in the file but is not built.
+const load=()=>{const S=JSON.parse(fs.readFileSync('src/shop.json','utf8'));return{...S,groups:S.groups.filter(g=>!g.hidden)}};
+const wordmark=()=>fs.readFileSync('src/wordmark.svg','utf8').trim();
 const SIZES=['S','M','L','XL'];
 const sizeset=(x,p)=>x.sizes?`<fieldset><legend>מידה</legend>${SIZES.map((s,i)=>`<label><input type="radio" name="${p}-${x.id}" value="${s}"${i==1?' checked':''}><span>${s}</span></label>`).join('')}</fieldset>`:'';
 const details=(x,p,cfg,esc)=>`<p class="pr">בקרוב</p><p>${esc(x.t)}</p>${sizeset(x,p)}<a class="btn ${p=='s'?'y':'k'}" data-ask data-count="shop/notify/${x.id}" href="${esc(cfg.links.wa)}">עדכנו אותי כשזה במלאי</a><p class="sm dim">הכפתור פותח הודעת וואטסאפ מוכנה אלינו. התמונה להמחשה בלבד, והמוצר הסופי יכול להיות שונה. המחיר יפורסם כשהחנות תיפתח.</p>`;
